@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_user_management/components/avatar.dart';
 import 'package:flutter_user_management/main.dart';
 
 class AccountScreen extends StatefulWidget {
@@ -18,6 +19,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   final _usernameController = TextEditingController();
   final _websiteController = TextEditingController();
+  String? _imageUrl;
 
   @override
   void initState() {
@@ -32,6 +34,7 @@ class _AccountScreenState extends State<AccountScreen> {
     setState(() {
       _usernameController.text = data['username'];
       _websiteController.text = data['website'];
+      _imageUrl = data['avatar_url'];
     });
   }
 
@@ -42,6 +45,20 @@ class _AccountScreenState extends State<AccountScreen> {
       body: ListView(
         padding: EdgeInsets.all(12),
         children: [
+          Avatar(
+            imageUrl: _imageUrl,
+            onUpload: (imageUrl) async {
+              setState(() {
+                _imageUrl = imageUrl;
+              });
+              final userId = supabase.auth.currentUser!.id;
+              await supabase
+                  .from('profiles')
+                  .update({'avatar_url': imageUrl})
+                  .eq('id', userId);
+            },
+          ),
+          SizedBox(height: 12),
           TextFormField(
             controller: _usernameController,
             decoration: InputDecoration(label: Text('Username')),
@@ -63,10 +80,10 @@ class _AccountScreenState extends State<AccountScreen> {
                   .update({'username': username, 'website': website})
                   .eq('id', userId);
 
-              if(mounted){
+              if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Your data has been saved')),
-              );
+                  SnackBar(content: Text('Your data has been saved')),
+                );
               }
             },
             child: Text('Save'),
